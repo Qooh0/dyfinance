@@ -1,0 +1,51 @@
+[build-system]
+requires = ["hatchling"]
+build-backend = "hatchling.build"
+
+[project]
+name = "dfinance"
+version = "0.1.0"
+description = "Drop-in yfinance wrapper with DuckDB OHLCV caching"
+readme = "README.md"
+requires-python = ">=3.12"
+dependencies = [
+    "yfinance>=1.2,<2",
+    "duckdb>=1.0,<2",
+    "pandas>=2.0",
+]
+license = { file = "LICENSE" }
+authors = [
+    { name = "Kensuke Kaieda" },
+]
+classifiers = [
+    "Intended Audience :: Developers",
+    "License :: OSI Approved :: Apache Software License",
+    "Topic :: Office/Business :: Financial",
+    "Topic :: Software Development :: Libraries :: Python Modules",
+]
+
+[project.optional-dependencies]
+dev = [
+    "pytest>=8.0",
+    "pytest-cov",
+    "ruff",
+    "mypy",
+]
+
+[tool.hatch.build.targets.wheel]
+packages = ["src/dfinance"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+pythonpath = ["tests"]
+markers = [
+    "network: tests that require network access (deselect with '-m not network')",
+]
+
+[tool.ruff]
+target-version = "py312"
+line-length = 120
+
+[tool.mypy]
+python_version = "3.12"
+strict = true

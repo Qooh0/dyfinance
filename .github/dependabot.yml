@@ -1,0 +1,24 @@
+# Dependabot config for generated repos (low-noise defaults)
+# - devcontainers: keep base image/features up to date
+# - github-actions: keep Actions up to date
+# - npm: enabled only when STACK=node
+
+version: 2
+updates:
+  - package-ecosystem: "devcontainers"
+    directory: "/"
+    schedule:
+      interval: weekly
+    open-pull-requests-limit: 1
+
+  - package-ecosystem: "github-actions"
+    directory: "/"
+    schedule:
+      interval: weekly
+    open-pull-requests-limit: 1
+    groups:
+      actions:
+        patterns:
+          - "*"
+
+  
