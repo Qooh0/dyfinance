@@ -114,6 +114,7 @@ class CacheEngine:
         if df.empty:
             return
 
+        df = df.sort_index()
         records = self._df_to_records(ticker, interval, df)
 
         self._con.executemany(
