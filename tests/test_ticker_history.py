@@ -6,9 +6,8 @@ Uses mocking to avoid network calls. Verifies that:
 - All options produce correct output structure
 """
 
-from unittest.mock import MagicMock, patch
+from unittest.mock import patch
 
-import numpy as np
 import pandas as pd
 import pytest
 

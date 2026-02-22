@@ -48,7 +48,7 @@ class TestFixtureStructure:
             pytest.skip(f"Fixture {name} not recorded yet (run record_fixtures.py)")
 
         df = _load_fixture(name)
-        meta = _load_meta(name)
+        _load_meta(name)
 
         assert not df.empty, f"Fixture {name} is empty"
         assert "Open" in df.columns

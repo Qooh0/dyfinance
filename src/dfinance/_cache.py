@@ -115,57 +115,52 @@ class CacheEngine:
             return
 
         df = df.sort_index()
-        records = self._df_to_records(ticker, interval, df)
+        insert_df = self._df_to_insert_df(ticker, interval, df)
 
-        self._con.executemany(
+        self._con.register("_insert_buf", insert_df)
+        self._con.execute(
             """
             INSERT OR REPLACE INTO ohlcv
-            (ticker, interval, ts, open, high, low, close, adj_close, volume,
-             dividends, stock_splits, capital_gains)
-            VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+            SELECT ticker, interval, ts, open, high, low, close, adj_close,
+                   volume, dividends, stock_splits, capital_gains
+            FROM _insert_buf
             """,
-            records,
         )
+        self._con.unregister("_insert_buf")
 
         data_start = pd.Timestamp(df.index.min()).tz_convert("UTC")
         data_end = pd.Timestamp(df.index.max()).tz_convert("UTC")
 
-        existing = self._con.execute(
-            "SELECT cached_from, cached_to FROM cache_meta WHERE ticker = ? AND interval = ?",
-            [ticker, interval],
-        ).fetchone()
-
-        if existing is None:
-            self._con.execute(
-                "INSERT INTO cache_meta (ticker, interval, cached_from, cached_to) VALUES (?, ?, ?, ?)",
-                [ticker, interval, data_start.to_pydatetime(), data_end.to_pydatetime()],
-            )
-        else:
-            old_from = pd.Timestamp(existing[0]).tz_convert("UTC")
-            old_to = pd.Timestamp(existing[1]).tz_convert("UTC")
-            new_from = min(old_from, data_start)
-            new_to = max(old_to, data_end)
-            self._con.execute(
-                "UPDATE cache_meta SET cached_from = ?, cached_to = ?, fetched_at = now() "
-                "WHERE ticker = ? AND interval = ?",
-                [new_from.to_pydatetime(), new_to.to_pydatetime(), ticker, interval],
-            )
+        self._con.execute(
+            """
+            INSERT INTO cache_meta (ticker, interval, cached_from, cached_to)
+            VALUES (?, ?, ?, ?)
+            ON CONFLICT (ticker, interval) DO UPDATE SET
+                cached_from = LEAST(cache_meta.cached_from, excluded.cached_from),
+                cached_to   = GREATEST(cache_meta.cached_to, excluded.cached_to),
+                fetched_at  = now()
+            """,
+            [ticker, interval, data_start.to_pydatetime(), data_end.to_pydatetime()],
+        )
 
     @staticmethod
-    def _df_to_records(ticker: str, interval: str, df: pd.DataFrame) -> list[tuple]:
-        """Convert a yfinance-style DataFrame to a list of tuples for DuckDB insertion."""
-        records = []
-        for ts, row in df.iterrows():
-            records.append((
-                ticker,
-                interval,
-                ts.to_pydatetime(),
-                *[row.get(col) for col in PRICE_COLUMNS],
-                row.get(ADJ_CLOSE),
-                int(row.get("Volume", 0) or 0),
-                *[float(row.get(col, 0.0) or 0.0) for col in ACTION_COLUMNS],
-            ))
-        return records
+    def _df_to_insert_df(ticker: str, interval: str, df: pd.DataFrame) -> pd.DataFrame:
+        """Convert a yfinance-style DataFrame to a DuckDB-ready DataFrame for bulk insert."""
+        tmp = pd.DataFrame({
+            "ticker": ticker,
+            "interval": interval,
+            "ts": df.index.to_pydatetime(),
+            "open": df.get("Open"),
+            "high": df.get("High"),
+            "low": df.get("Low"),
+            "close": df.get("Close"),
+            "adj_close": df.get(ADJ_CLOSE),
+            "volume": df.get("Volume", pd.Series(0, index=df.index)).fillna(0).astype("int64"),
+            "dividends": df.get(ACTION_COLUMNS[0], pd.Series(0.0, index=df.index)).fillna(0.0),
+            "stock_splits": df.get(ACTION_COLUMNS[1], pd.Series(0.0, index=df.index)).fillna(0.0),
+            "capital_gains": df.get(ACTION_COLUMNS[2], pd.Series(0.0, index=df.index)).fillna(0.0),
+        })
+        return tmp
 
     @staticmethod
     def _df_from_duckdb(df: pd.DataFrame) -> pd.DataFrame:

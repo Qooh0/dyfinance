@@ -1,8 +1,5 @@
 """Tests for DuckDB schema creation and management."""
 
-import duckdb
-import pytest
-
 from dfinance._cache import CacheEngine
 from dfinance._schema import SCHEMA_VERSION
 

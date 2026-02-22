@@ -1,7 +1,6 @@
 """Tests for the DuckDB cache engine."""
 
 import pandas as pd
-import pytest
 
 from dfinance._cache import CacheEngine
 
