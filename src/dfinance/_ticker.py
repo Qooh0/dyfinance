@@ -314,7 +314,7 @@ class Ticker:
         if df.empty:
             return df
 
-        result = df.copy()
+        result: pd.DataFrame = df.copy()
 
         if auto_adjust and ADJ_CLOSE in result.columns:
             result = Ticker._apply_auto_adjust(result)
@@ -325,7 +325,7 @@ class Ticker:
             result = Ticker._apply_rounding(result)
 
         if not actions:
-            result = result.drop(columns=list(ACTION_COLUMNS), errors="ignore")
+            result = pd.DataFrame(result.drop(columns=list(ACTION_COLUMNS), errors="ignore"))
 
         if not keepna:
             result = Ticker._drop_empty_rows(result)
@@ -339,7 +339,8 @@ class Ticker:
         for col in PRICE_COLUMNS:
             if col in df.columns:
                 df[col] = df[col] * ratio
-        return df.drop(columns=[ADJ_CLOSE], errors="ignore")
+        result: pd.DataFrame = df.drop(columns=[ADJ_CLOSE], errors="ignore")
+        return result
 
     @staticmethod
     def _apply_back_adjust(df: pd.DataFrame) -> pd.DataFrame:
@@ -349,7 +350,8 @@ class Ticker:
         for col in PRICE_COLUMNS:
             if col in df.columns:
                 df[col] = df[col] * cumulative
-        return df.drop(columns=[ADJ_CLOSE], errors="ignore")
+        result: pd.DataFrame = df.drop(columns=[ADJ_CLOSE], errors="ignore")
+        return result
 
     @staticmethod
     def _apply_rounding(df: pd.DataFrame) -> pd.DataFrame:
@@ -363,7 +365,8 @@ class Ticker:
         """Remove rows where all data columns are 0 or NaN."""
         data_cols = [c for c in df.columns if c not in ("Repaired?",)]
         mask = (df[data_cols].isna() | (df[data_cols] == 0)).all(axis=1)
-        return df[~mask]
+        result: pd.DataFrame = df[~mask]
+        return result
 
 
 def _period_to_timedelta(period: str) -> pd.Timedelta | pd.DateOffset:

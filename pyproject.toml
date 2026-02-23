@@ -7,7 +7,7 @@ name = "dfinance"
 version = "0.1.0"
 description = "Drop-in yfinance wrapper with DuckDB OHLCV caching"
 readme = "README.md"
-requires-python = ">=3.12"
+requires-python = ">=3.10"
 dependencies = [
     "yfinance>=1.2,<2",
     "duckdb>=1.0,<2",
@@ -44,11 +44,11 @@ markers = [
 ]
 
 [tool.ruff]
-target-version = "py312"
+target-version = "py310"
 line-length = 120
 
 [tool.mypy]
-python_version = "3.12"
+python_version = "3.10"
 strict = true
 
 [[tool.mypy.overrides]]

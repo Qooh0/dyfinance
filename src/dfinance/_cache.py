@@ -199,7 +199,8 @@ class CacheEngine:
         ).fetchone()
         if row is None:
             return None
-        return pd.Timestamp(row[0]).tz_convert("UTC")
+        ts: pd.Timestamp = pd.Timestamp(row[0]).tz_convert("UTC")
+        return ts
 
     def touch_fetched_at(self, ticker: str, interval: str) -> None:
         """Update fetched_at to now() without changing cached data."""
