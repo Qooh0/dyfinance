@@ -12,7 +12,6 @@ import yfinance
 
 from dfinance._cache import (
     ADJ_CLOSE_RTOL,
-    CACHEABLE_INTERVALS,
     SPOT_CHECK_ROWS,
     STALE_THRESHOLD,
     CacheEngine,
@@ -21,9 +20,11 @@ from dfinance._cache import (
 from dfinance._constants import (
     ACTION_COLUMNS,
     ADJ_CLOSE,
+    CACHEABLE_INTERVALS,
     PRICE_COLUMNS,
     PRICE_COLUMNS_WITH_ADJ,
 )
+from dfinance._utils import normalize_index
 
 class ValidationResult(enum.Enum):
     """Outcome of spot-check validation of cached Adj Close data."""
@@ -224,7 +225,7 @@ class Ticker:
             return ValidationResult.OK
 
         fresh_adj = fresh_df[ADJ_CLOSE]
-        fresh_adj.index = pd.DatetimeIndex(fresh_adj.index.date, tz="UTC")
+        fresh_adj.index = normalize_index(pd.DatetimeIndex(fresh_adj.index), interval)
 
         # Align on common dates
         common = cached_adj.index.intersection(fresh_adj.index)

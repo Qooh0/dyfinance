@@ -7,7 +7,7 @@ from typing import Any
 
 import pandas as pd
 
-from dfinance._cache import CACHEABLE_INTERVALS
+from dfinance._constants import CACHEABLE_INTERVALS
 
 
 def download(

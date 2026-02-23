@@ -10,6 +10,7 @@ import duckdb
 import pandas as pd
 
 from dfinance._constants import ACTION_COLUMNS, ADJ_CLOSE, PRICE_COLUMNS
+from dfinance._utils import ensure_utc_index, normalize_index
 from dfinance._schema import (
     CREATE_CACHE_META_TABLE,
     CREATE_OHLCV_TABLE,
@@ -20,9 +21,6 @@ from dfinance._schema import (
 logger = logging.getLogger(__name__)
 
 _DEFAULT_DB_PATH = Path.home() / ".dfinance" / "cache.duckdb"
-
-# Intervals eligible for caching (daily and above)
-CACHEABLE_INTERVALS = frozenset({"1d", "5d", "1wk", "1mo", "3mo"})
 
 # Cache validation settings
 STALE_THRESHOLD = pd.Timedelta(
@@ -138,7 +136,7 @@ class CacheEngine:
         )
         self._con.unregister("_insert_buf")
 
-        normalized = self._normalize_index(pd.DatetimeIndex(df.index), interval)
+        normalized = normalize_index(pd.DatetimeIndex(df.index), interval)
         data_start = normalized.min()
         data_end = normalized.max()
 
@@ -155,25 +153,12 @@ class CacheEngine:
         )
 
     @staticmethod
-    def _normalize_index(index: pd.DatetimeIndex, interval: str) -> pd.DatetimeIndex:
-        """Normalize timestamps for storage.
-
-        Daily+ intervals: use trading date as UTC midnight (time is meaningless).
-        Intraday intervals: convert to UTC preserving time.
-        """
-        if interval in CACHEABLE_INTERVALS:
-            return pd.DatetimeIndex(index.date, tz="UTC")
-        if index.tz is None:
-            return index.tz_localize("UTC")
-        return index.tz_convert("UTC")
-
-    @staticmethod
     def _df_to_insert_df(ticker: str, interval: str, df: pd.DataFrame) -> pd.DataFrame:
         """Convert a yfinance-style DataFrame to a DuckDB-ready DataFrame for bulk insert."""
         tmp = pd.DataFrame({
             "ticker": ticker,
             "interval": interval,
-            "ts": CacheEngine._normalize_index(pd.DatetimeIndex(df.index), interval).to_pydatetime(),
+            "ts": normalize_index(pd.DatetimeIndex(df.index), interval).to_pydatetime(),
             "open": df.get("Open"),
             "high": df.get("High"),
             "low": df.get("Low"),
@@ -202,9 +187,7 @@ class CacheEngine:
             "capital_gains": ACTION_COLUMNS[2],
         })
         df = df.set_index("Date")
-        df.index = pd.DatetimeIndex(df.index, name="Date")
-        if df.index.tz is None:
-            df.index = df.index.tz_localize("UTC")
+        df.index = ensure_utc_index(pd.DatetimeIndex(df.index, name="Date"))
         df["Volume"] = df["Volume"].astype("int64")
         return df
 
@@ -261,12 +244,7 @@ class CacheEngine:
         ).fetchdf()
         if df.empty:
             return pd.Series(dtype="float64")
-        idx = pd.DatetimeIndex(df["ts"])
-        if idx.tz is None:
-            idx = idx.tz_localize("UTC")
-        else:
-            idx = idx.tz_convert("UTC")
-        df.index = idx
+        df.index = ensure_utc_index(pd.DatetimeIndex(df["ts"]))
         return df["adj_close"].sort_index()
 
     def close(self) -> None:
