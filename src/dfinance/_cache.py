@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import logging
 import os
 from pathlib import Path
 
@@ -16,10 +17,19 @@ from dfinance._schema import (
     SCHEMA_VERSION,
 )
 
+logger = logging.getLogger(__name__)
+
 _DEFAULT_DB_PATH = Path.home() / ".dfinance" / "cache.duckdb"
 
 # Intervals eligible for caching (daily and above)
 CACHEABLE_INTERVALS = frozenset({"1d", "5d", "1wk", "1mo", "3mo"})
+
+# Cache validation settings
+STALE_THRESHOLD = pd.Timedelta(
+    hours=float(os.environ.get("DFINANCE_STALE_HOURS", "6")),
+)
+SPOT_CHECK_ROWS = 5
+ADJ_CLOSE_RTOL = 1e-4
 
 
 class CacheEngine:
@@ -128,8 +138,9 @@ class CacheEngine:
         )
         self._con.unregister("_insert_buf")
 
-        data_start = pd.Timestamp(df.index.min()).tz_convert("UTC")
-        data_end = pd.Timestamp(df.index.max()).tz_convert("UTC")
+        normalized = self._normalize_index(pd.DatetimeIndex(df.index), interval)
+        data_start = normalized.min()
+        data_end = normalized.max()
 
         self._con.execute(
             """
@@ -144,12 +155,25 @@ class CacheEngine:
         )
 
     @staticmethod
+    def _normalize_index(index: pd.DatetimeIndex, interval: str) -> pd.DatetimeIndex:
+        """Normalize timestamps for storage.
+
+        Daily+ intervals: use trading date as UTC midnight (time is meaningless).
+        Intraday intervals: convert to UTC preserving time.
+        """
+        if interval in CACHEABLE_INTERVALS:
+            return pd.DatetimeIndex(index.date, tz="UTC")
+        if index.tz is None:
+            return index.tz_localize("UTC")
+        return index.tz_convert("UTC")
+
+    @staticmethod
     def _df_to_insert_df(ticker: str, interval: str, df: pd.DataFrame) -> pd.DataFrame:
         """Convert a yfinance-style DataFrame to a DuckDB-ready DataFrame for bulk insert."""
         tmp = pd.DataFrame({
             "ticker": ticker,
             "interval": interval,
-            "ts": df.index.to_pydatetime(),
+            "ts": CacheEngine._normalize_index(pd.DatetimeIndex(df.index), interval).to_pydatetime(),
             "open": df.get("Open"),
             "high": df.get("High"),
             "low": df.get("Low"),
@@ -183,6 +207,67 @@ class CacheEngine:
             df.index = df.index.tz_localize("UTC")
         df["Volume"] = df["Volume"].astype("int64")
         return df
+
+    def get_fetched_at(self, ticker: str, interval: str) -> pd.Timestamp | None:
+        """Return the fetched_at timestamp for a (ticker, interval) pair."""
+        row = self._con.execute(
+            "SELECT fetched_at FROM cache_meta WHERE ticker = ? AND interval = ?",
+            [ticker, interval],
+        ).fetchone()
+        if row is None:
+            return None
+        return pd.Timestamp(row[0]).tz_convert("UTC")
+
+    def touch_fetched_at(self, ticker: str, interval: str) -> None:
+        """Update fetched_at to now() without changing cached data."""
+        self._con.execute(
+            "UPDATE cache_meta SET fetched_at = now() WHERE ticker = ? AND interval = ?",
+            [ticker, interval],
+        )
+
+    def invalidate(self, ticker: str, interval: str | None = None) -> None:
+        """Delete cached data for a ticker (all intervals or a specific one)."""
+        if interval is not None:
+            self._con.execute(
+                "DELETE FROM ohlcv WHERE ticker = ? AND interval = ?",
+                [ticker, interval],
+            )
+            self._con.execute(
+                "DELETE FROM cache_meta WHERE ticker = ? AND interval = ?",
+                [ticker, interval],
+            )
+        else:
+            self._con.execute("DELETE FROM ohlcv WHERE ticker = ?", [ticker])
+            self._con.execute("DELETE FROM cache_meta WHERE ticker = ?", [ticker])
+
+    def apply_adj_ratio(self, ticker: str, interval: str, ratio: float) -> None:
+        """Apply a uniform Adj Close correction ratio to all cached rows."""
+        self._con.execute(
+            "UPDATE ohlcv SET adj_close = adj_close * ? "
+            "WHERE ticker = ? AND interval = ?",
+            [ratio, ticker, interval],
+        )
+        self.touch_fetched_at(ticker, interval)
+
+    def get_cached_adj_close(
+        self, ticker: str, interval: str, n: int = SPOT_CHECK_ROWS,
+    ) -> pd.Series:
+        """Return the last N cached Adj Close values (by date descending)."""
+        df = self._con.execute(
+            "SELECT ts, adj_close FROM ohlcv "
+            "WHERE ticker = ? AND interval = ? "
+            "ORDER BY ts DESC LIMIT ?",
+            [ticker, interval, n],
+        ).fetchdf()
+        if df.empty:
+            return pd.Series(dtype="float64")
+        idx = pd.DatetimeIndex(df["ts"])
+        if idx.tz is None:
+            idx = idx.tz_localize("UTC")
+        else:
+            idx = idx.tz_convert("UTC")
+        df.index = idx
+        return df["adj_close"].sort_index()
 
     def close(self) -> None:
         self._con.close()

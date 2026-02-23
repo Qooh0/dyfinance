@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 from datetime import datetime
+from typing import Any
 
 import pandas as pd
 import yfinance
@@ -14,7 +15,7 @@ from dfinance._ticker import Ticker
 class Tickers:
     """Drop-in replacement for yfinance.Tickers with DuckDB caching."""
 
-    def __init__(self, tickers: str | list[str], session=None) -> None:
+    def __init__(self, tickers: str | list[str], session: Any = None) -> None:
         if isinstance(tickers, str):
             tickers = tickers.replace(",", " ").split()
         self.symbols = [t.upper() for t in tickers]
@@ -24,7 +25,7 @@ class Tickers:
     def __repr__(self) -> str:
         return f"dfinance.Tickers object <{','.join(self.symbols)}>"
 
-    def __getattr__(self, name: str):
+    def __getattr__(self, name: str) -> Any:
         return getattr(self._yf_tickers, name)
 
     def history(
@@ -41,7 +42,7 @@ class Tickers:
         group_by: str = "column",
         progress: bool = True,
         timeout: float = 10,
-        **kwargs,
+        **kwargs: Any,
     ) -> pd.DataFrame | None:
         return self.download(
             period=period, interval=interval, start=start, end=end,
@@ -64,7 +65,7 @@ class Tickers:
         group_by: str = "column",
         progress: bool = True,
         timeout: float = 10,
-        **kwargs,
+        **kwargs: Any,
     ) -> pd.DataFrame | None:
         return download(
             self.symbols, start=start, end=end, actions=actions,

@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 from datetime import datetime
+from typing import Any
 
 import pandas as pd
 
@@ -10,7 +11,7 @@ from dfinance._cache import CACHEABLE_INTERVALS
 
 
 def download(
-    tickers: str | list,
+    tickers: str | list[str],
     start: str | datetime | None = None,
     end: str | datetime | None = None,
     actions: bool = False,
@@ -27,7 +28,7 @@ def download(
     prepost: bool = False,
     rounding: bool = False,
     timeout: float = 10,
-    session=None,
+    session: Any = None,
     multi_level_index: bool = True,
 ) -> pd.DataFrame | None:
     """Cached drop-in replacement for yfinance.download().
@@ -39,7 +40,7 @@ def download(
     if interval.lower() not in CACHEABLE_INTERVALS:
         import yfinance
 
-        return yfinance.download(
+        result: pd.DataFrame = yfinance.download(
             tickers, start=start, end=end, actions=actions, threads=threads,
             ignore_tz=ignore_tz, group_by=group_by, auto_adjust=auto_adjust,
             back_adjust=back_adjust, repair=repair, keepna=keepna,
@@ -47,6 +48,7 @@ def download(
             prepost=prepost, rounding=rounding, timeout=timeout,
             session=session, multi_level_index=multi_level_index,
         )
+        return result
 
     # Normalize ticker list
     if isinstance(tickers, str):
@@ -79,7 +81,7 @@ def download(
         for tkr in dfs:
             if dfs[tkr] is not None and not dfs[tkr].empty:
                 idx = dfs[tkr].index
-                if idx.tz is not None:
+                if isinstance(idx, pd.DatetimeIndex) and idx.tz is not None:
                     dfs[tkr].index = idx.tz_localize(None)
 
     if len(ticker_list) == 1 and not multi_level_index:
@@ -92,7 +94,7 @@ def download(
         keys=dfs.keys(), names=["Ticker", "Price"],
     )
 
-    if group_by == "column":
+    if group_by == "column" and isinstance(data.columns, pd.MultiIndex):
         data.columns = data.columns.swaplevel(0, 1)
         data = data.sort_index(level=0, axis=1)
 

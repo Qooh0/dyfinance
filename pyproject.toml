@@ -30,6 +30,7 @@ dev = [
     "pytest-cov",
     "ruff",
     "mypy",
+    "pandas-stubs",
 ]
 
 [tool.hatch.build.targets.wheel]
@@ -49,3 +50,7 @@ line-length = 120
 [tool.mypy]
 python_version = "3.12"
 strict = true
+
+[[tool.mypy.overrides]]
+module = "yfinance.*"
+ignore_missing_imports = true

@@ -110,6 +110,37 @@ DuckDB を使った OHLCV キャッシュエンジン。
 - `store_ohlcv(ticker, interval, df)` → キャッシュに保存・メタデータ更新
 - `cache_meta` テーブルで各 (ticker, interval) のキャッシュ済み範囲を管理
 
+#### キャッシュ検証（スポットチェック）
+
+完全キャッシュヒット時（missing_ranges が空）、dfinance はキャッシュの鮮度を自動検証する:
+
+```
+完全キャッシュヒット
+  │
+  ├─ fetched_at が STALE_THRESHOLD (デフォルト 6 時間) 以内 → そのまま返す
+  │
+  └─ fetched_at が古い
+      ├─ yfinance から直近 5 行を軽量フェッチ
+      ├─ キャッシュの Adj Close と比較
+      │
+      ├─ 一致 (相対誤差 ≤ 1e-4) → fetched_at を更新、キャッシュ返す
+      │
+      └─ 不一致
+          ├─ 比率が均一 → 全キャッシュの Adj Close に比率補正を適用
+          │               （yfinance の取得限界 ~2年 を超えるデータも保全）
+          └─ 比率が不均一 → キャッシュ全破棄、要求レンジを yfinance から再取得
+```
+
+- `STALE_THRESHOLD`: 環境変数 `DFINANCE_STALE_HOURS` で変更可能（デフォルト: `6`）
+- スポットチェックは完全キャッシュヒット時のみ実行。部分ヒットは通常通り yfinance を呼ぶ
+
+#### 手動キャッシュ無効化
+
+```python
+Ticker("AAPL").clear_cache()          # AAPL の全 interval を削除
+Ticker("AAPL").clear_cache("1d")      # AAPL の日足キャッシュのみ削除
+```
+
 #### キャッシュ対象 interval
 
 ```python

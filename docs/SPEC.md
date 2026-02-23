@@ -110,6 +110,37 @@ DuckDB-backed OHLCV cache engine.
 - `store_ohlcv(ticker, interval, df)` → stores to cache and updates metadata
 - `cache_meta` table tracks the cached date range for each (ticker, interval) pair
 
+#### Cache Validation (Spot Check)
+
+When a full cache hit occurs (no missing ranges), dfinance validates cached data freshness:
+
+```
+Full cache hit
+  │
+  ├─ fetched_at within STALE_THRESHOLD (default 6h) → return cached data as-is
+  │
+  └─ fetched_at is stale
+      ├─ Fetch last 5 rows from yfinance (lightweight)
+      ├─ Compare Adj Close values with cache
+      │
+      ├─ Match (rtol ≤ 1e-4) → update fetched_at, return cached data
+      │
+      └─ Mismatch
+          ├─ Uniform ratio → apply ratio correction to ALL cached Adj Close
+          │                   (preserves data older than yfinance's ~2yr window)
+          └─ Non-uniform    → invalidate cache, re-fetch requested range
+```
+
+- `STALE_THRESHOLD`: configurable via `DFINANCE_STALE_HOURS` env var (default: `6`)
+- Spot check only fires on full cache hits; partial hits already fetch from yfinance
+
+#### Manual Cache Invalidation
+
+```python
+Ticker("AAPL").clear_cache()          # Clear all intervals for AAPL
+Ticker("AAPL").clear_cache("1d")      # Clear only daily cache for AAPL
+```
+
 #### Cacheable Intervals
 
 ```python

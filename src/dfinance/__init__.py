@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+from typing import Any
+
 from dfinance._download import download
 from dfinance._ticker import Ticker
 from dfinance._tickers import Tickers
@@ -15,7 +17,7 @@ __all__ = [
 ]
 
 
-def __getattr__(name: str):
+def __getattr__(name: str) -> Any:
     """Transparent fallback to yfinance for anything we don't override."""
     import yfinance
 
