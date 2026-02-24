@@ -3,7 +3,7 @@ requires = ["hatchling"]
 build-backend = "hatchling.build"
 
 [project]
-name = "dfinance"
+name = "dyfinance"
 version = "0.1.0"
 description = "Drop-in yfinance wrapper with DuckDB OHLCV caching"
 readme = "README.md"
@@ -34,7 +34,7 @@ dev = [
 ]
 
 [tool.hatch.build.targets.wheel]
-packages = ["src/dfinance"]
+packages = ["src/dyfinance"]
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]

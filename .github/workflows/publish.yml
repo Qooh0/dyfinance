@@ -38,8 +38,8 @@ jobs:
         run: |
           pip install --index-url https://test.pypi.org/simple/ \
                       --extra-index-url https://pypi.org/simple/ \
-                      dfinance==${GITHUB_REF_NAME#v}
-          python -c "import dfinance; print(dfinance.__version__)"
+                      dyfinance==${GITHUB_REF_NAME#v}
+          python -c "import dyfinance; print(dyfinance.__version__)"
 
   pypi:
     needs: test-pypi

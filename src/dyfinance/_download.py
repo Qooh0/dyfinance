@@ -7,7 +7,7 @@ from typing import Any
 
 import pandas as pd
 
-from dfinance._constants import CACHEABLE_INTERVALS
+from dyfinance._constants import CACHEABLE_INTERVALS
 
 
 def download(
@@ -33,7 +33,7 @@ def download(
 ) -> pd.DataFrame | None:
     """Cached drop-in replacement for yfinance.download().
 
-    For cacheable daily intervals, fetches per-ticker via dfinance.Ticker.history()
+    For cacheable daily intervals, fetches per-ticker via dyfinance.Ticker.history()
     to leverage the DuckDB cache. For intraday or non-cacheable configurations,
     falls through to yfinance.download() directly.
     """
@@ -69,7 +69,7 @@ def download(
     ticker_list = deduped
 
     # Fetch each ticker through cache
-    from dfinance._ticker import Ticker
+    from dyfinance._ticker import Ticker
 
     dfs: dict[str, pd.DataFrame] = {}
     for symbol in ticker_list:

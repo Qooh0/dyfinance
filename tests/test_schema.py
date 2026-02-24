@@ -1,7 +1,7 @@
 """Tests for DuckDB schema creation and management."""
 
-from dfinance._cache import CacheEngine
-from dfinance._schema import SCHEMA_VERSION
+from dyfinance._cache import CacheEngine
+from dyfinance._schema import SCHEMA_VERSION
 
 
 class TestSchemaCreation:

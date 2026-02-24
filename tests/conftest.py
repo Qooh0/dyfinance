@@ -5,7 +5,7 @@ from unittest.mock import MagicMock, patch
 import pandas as pd
 import pytest
 
-from dfinance._cache import CacheEngine
+from dyfinance._cache import CacheEngine
 
 
 # ---------------------------------------------------------------------------
@@ -33,7 +33,7 @@ def mock_yf_ticker():
             t = Ticker("AAPL")
             ...
     """
-    with patch("dfinance._ticker.yfinance.Ticker") as MockYfTicker:
+    with patch("dyfinance._ticker.yfinance.Ticker") as MockYfTicker:
         mock_instance = MagicMock()
         mock_instance.ticker = "AAPL"
         MockYfTicker.return_value = mock_instance

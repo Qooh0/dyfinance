@@ -9,9 +9,9 @@ from pathlib import Path
 import duckdb
 import pandas as pd
 
-from dfinance._constants import ACTION_COLUMNS, ADJ_CLOSE, PRICE_COLUMNS
-from dfinance._utils import ensure_utc_index, normalize_index
-from dfinance._schema import (
+from dyfinance._constants import ACTION_COLUMNS, ADJ_CLOSE, PRICE_COLUMNS
+from dyfinance._utils import ensure_utc_index, normalize_index
+from dyfinance._schema import (
     CREATE_CACHE_META_TABLE,
     CREATE_OHLCV_TABLE,
     CREATE_SCHEMA_VERSION_TABLE,
@@ -20,11 +20,11 @@ from dfinance._schema import (
 
 logger = logging.getLogger(__name__)
 
-_DEFAULT_DB_PATH = Path.home() / ".dfinance" / "cache.duckdb"
+_DEFAULT_DB_PATH = Path.home() / ".dyfinance" / "cache.duckdb"
 
 # Cache validation settings
 STALE_THRESHOLD = pd.Timedelta(
-    hours=float(os.environ.get("DFINANCE_STALE_HOURS", "6")),
+    hours=float(os.environ.get("DYFINANCE_STALE_HOURS", "6")),
 )
 SPOT_CHECK_ROWS = 5
 ADJ_CLOSE_RTOL = 1e-4
@@ -36,7 +36,7 @@ class CacheEngine:
     _default_instance: CacheEngine | None = None
 
     def __init__(self, db_path: str | Path | None = None):
-        self._db_path = str(db_path or os.environ.get("DFINANCE_DB_PATH", _DEFAULT_DB_PATH))
+        self._db_path = str(db_path or os.environ.get("DYFINANCE_DB_PATH", _DEFAULT_DB_PATH))
         Path(self._db_path).parent.mkdir(parents=True, exist_ok=True)
         self._con = duckdb.connect(self._db_path)
         self._init_schema()

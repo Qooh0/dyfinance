@@ -2,8 +2,8 @@
 
 ## Project Overview
 
-dfinance is a drop-in replacement for yfinance with DuckDB OHLCV caching.
-`import dfinance as yf` must behave identically to `import yfinance as yf`.
+dyfinance is a drop-in replacement for yfinance with DuckDB OHLCV caching.
+`import dyfinance as yf` must behave identically to `import yfinance as yf`.
 
 ## Key Docs
 
@@ -17,7 +17,7 @@ The following test files verify yfinance I/O and option compatibility.
 
 - `tests/test_ticker_history.py` - Ticker.history() all options
 - `tests/test_download.py` - download() all options
-- `tests/test_compat.py` - dfinance vs yfinance output comparison
+- `tests/test_compat.py` - dyfinance vs yfinance output comparison
 - `tests/test_proxy.py` - Module fallback and attribute delegation
 
 ## Commands

@@ -1,13 +1,13 @@
-# dfinance Specification
+# dyfinance Specification
 
 ## Overview
 
-dfinance is a **drop-in replacement** for yfinance.
+dyfinance is a **drop-in replacement** for yfinance.
 It transparently adds a DuckDB-backed OHLCV cache layer, eliminating redundant fetches and reducing network overhead and response time.
 
 ```python
 # Users only need to change this one line
-import dfinance as yf
+import dyfinance as yf
 ```
 
 ## Design Goals
@@ -15,7 +15,7 @@ import dfinance as yf
 1. **Identical I/O to yfinance** - All public APIs share the same signatures, defaults, and output structures as yfinance
 2. **Transparent caching** - Users never need to be aware of the cache
 3. **Safe caching** - Raw data (auto_adjust=False) is stored; post-processing is applied at read time so the cache is independent of option combinations
-4. **Full yfinance fallback** - Any feature not implemented by dfinance is transparently delegated to yfinance
+4. **Full yfinance fallback** - Any feature not implemented by dyfinance is transparently delegated to yfinance
 
 ## yfinance Compatibility
 
@@ -26,7 +26,7 @@ See [yfinance-compatibility.md](yfinance-compatibility.md).
 ## Architecture
 
 ```
-dfinance (Public API)
+dyfinance (Public API)
 ├── Ticker          Proxy for yfinance.Ticker; overrides history() with caching
 ├── Tickers         Proxy for yfinance.Tickers; uses cache via download()
 ├── download()      Drop-in replacement for yfinance.download()
@@ -85,9 +85,9 @@ history(period, interval, start, end, ...) is called
 
 Proxy class for yfinance.Tickers.
 
-- Holds a `{symbol: dfinance.Ticker}` dictionary internally
+- Holds a `{symbol: dyfinance.Ticker}` dictionary internally
 - `history()` delegates to `download()`
-- `download()` calls `dfinance.download()`
+- `download()` calls `dyfinance.download()`
 - Accepts `**kwargs` (yfinance.Tickers compatibility)
 - Preserves ticker input order without deduplication (same behavior as yfinance.Tickers)
 
@@ -95,7 +95,7 @@ Proxy class for yfinance.Tickers.
 
 Drop-in replacement for yfinance.download().
 
-- Cacheable intervals → fetches each ticker via `dfinance.Ticker.history()` (cache-enabled)
+- Cacheable intervals → fetches each ticker via `dyfinance.Ticker.history()` (cache-enabled)
 - Non-cacheable intervals → delegates directly to `yfinance.download()`
 - Ticker normalization: `sorted(set(...))` deduplication (same behavior as yfinance.download)
 - `ignore_tz`, `group_by`, `multi_level_index` handling is identical to yfinance
@@ -105,14 +105,14 @@ Drop-in replacement for yfinance.download().
 DuckDB-backed OHLCV cache engine.
 
 - Singleton pattern (`CacheEngine.default()`)
-- Default DB path: `~/.dfinance/cache.duckdb` (overridable via `DFINANCE_DB_PATH` env var)
+- Default DB path: `~/.dyfinance/cache.duckdb` (overridable via `DYFINANCE_DB_PATH` env var)
 - `get_cached_ohlcv(ticker, interval, start, end)` → `(cached_df, missing_ranges)`
 - `store_ohlcv(ticker, interval, df)` → stores to cache and updates metadata
 - `cache_meta` table tracks the cached date range for each (ticker, interval) pair
 
 #### Cache Validation (Spot Check)
 
-When a full cache hit occurs (no missing ranges), dfinance validates cached data freshness:
+When a full cache hit occurs (no missing ranges), dyfinance validates cached data freshness:
 
 ```
 Full cache hit
@@ -131,7 +131,7 @@ Full cache hit
           └─ Non-uniform    → invalidate cache, re-fetch requested range
 ```
 
-- `STALE_THRESHOLD`: configurable via `DFINANCE_STALE_HOURS` env var (default: `6`)
+- `STALE_THRESHOLD`: configurable via `DYFINANCE_STALE_HOURS` env var (default: `6`)
 - Spot check only fires on full cache hits; partial hits already fetch from yfinance
 
 #### Manual Cache Invalidation
@@ -175,9 +175,9 @@ Python >= 3.12
 
 | Layer | Files | Marker | Description |
 |-------|-------|--------|-------------|
-| Layer 1: Mock | `test_ticker_history.py`, `test_download.py` | (default) | Mock yfinance and unit-test dfinance logic |
+| Layer 1: Mock | `test_ticker_history.py`, `test_download.py` | (default) | Mock yfinance and unit-test dyfinance logic |
 | Layer 2: Fixture | `test_compat.py` (TestFixture*) | (default, skip if missing) | Verify output structure against recorded parquet fixtures |
-| Layer 3: Live | `test_compat.py` (TestLive*) | `@pytest.mark.network` | Real-time comparison between yfinance and dfinance output |
+| Layer 3: Live | `test_compat.py` (TestLive*) | `@pytest.mark.network` | Real-time comparison between yfinance and dyfinance output |
 | Proxy | `test_proxy.py` | (default) | Verify module fallback and attribute delegation |
 | Cache | `test_cache.py` | (default) | CacheEngine unit tests |
 | Schema | `test_schema.py` | (default) | DuckDB schema verification |

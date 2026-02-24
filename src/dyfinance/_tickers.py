@@ -8,8 +8,8 @@ from typing import Any
 import pandas as pd
 import yfinance
 
-from dfinance._download import download
-from dfinance._ticker import Ticker
+from dyfinance._download import download
+from dyfinance._ticker import Ticker
 
 
 class Tickers:
@@ -23,7 +23,7 @@ class Tickers:
         self._yf_tickers = yfinance.Tickers(" ".join(self.symbols), session=session)
 
     def __repr__(self) -> str:
-        return f"dfinance.Tickers object <{','.join(self.symbols)}>"
+        return f"dyfinance.Tickers object <{','.join(self.symbols)}>"
 
     def __getattr__(self, name: str) -> Any:
         return getattr(self._yf_tickers, name)

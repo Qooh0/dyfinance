@@ -3,7 +3,7 @@
 import numpy as np
 import pandas as pd
 
-from dfinance._cache import CacheEngine
+from dyfinance._cache import CacheEngine
 
 
 class TestStoreAndRetrieve:

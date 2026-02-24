@@ -1,13 +1,13 @@
-"""dfinance - Drop-in yfinance wrapper with DuckDB OHLCV caching."""
+"""dyfinance - Drop-in yfinance wrapper with DuckDB OHLCV caching."""
 
 from __future__ import annotations
 
 from typing import Any
 
-from dfinance._download import download
-from dfinance._ticker import Ticker
-from dfinance._tickers import Tickers
-from dfinance._version import __version__
+from dyfinance._download import download
+from dyfinance._ticker import Ticker
+from dyfinance._tickers import Tickers
+from dyfinance._version import __version__
 
 __all__ = [
     "__version__",
@@ -24,4 +24,4 @@ def __getattr__(name: str) -> Any:
     try:
         return getattr(yfinance, name)
     except AttributeError:
-        raise AttributeError(f"module 'dfinance' has no attribute {name!r}") from None
+        raise AttributeError(f"module 'dyfinance' has no attribute {name!r}") from None

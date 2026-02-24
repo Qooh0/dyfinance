@@ -16,7 +16,7 @@ GitHub Environment の設定で Trusted Publisher が PyPI / TestPyPI 両方に�
 バージョンは以下の **2箇所** で管理されている。リリース前に両方を更新すること。
 
 1. `pyproject.toml` — `version = "X.Y.Z"`
-2. `src/dfinance/_version.py` — `__version__ = "X.Y.Z"`
+2. `src/dyfinance/_version.py` — `__version__ = "X.Y.Z"`
 
 ## リリース手順
 
@@ -42,13 +42,13 @@ GitHub Actions の CI (Python 3.10–3.13) もすべて green であること。
 ```bash
 # 例: 0.1.0 → 0.2.0
 vim pyproject.toml               # version = "0.2.0"
-vim src/dfinance/_version.py     # __version__ = "0.2.0"
+vim src/dyfinance/_version.py     # __version__ = "0.2.0"
 ```
 
 ### 4. コミット & タグ作成
 
 ```bash
-git add pyproject.toml src/dfinance/_version.py
+git add pyproject.toml src/dyfinance/_version.py
 git commit -m "Release v0.2.0"
 git tag v0.2.0
 ```
@@ -75,8 +75,8 @@ GitHub Actions の [Actions タブ](../../actions) で進捗を確認する。
 
 ```bash
 # PyPI からインストール
-pip install dfinance==0.2.0
-python -c "import dfinance; print(dfinance.__version__)"
+pip install dyfinance==0.2.0
+python -c "import dyfinance; print(dyfinance.__version__)"
 ```
 
 ## 手動で TestPyPI にアップロードする場合
@@ -94,7 +94,7 @@ twine upload --repository testpypi dist/*
 # TestPyPI からインストールして確認
 pip install --index-url https://test.pypi.org/simple/ \
             --extra-index-url https://pypi.org/simple/ \
-            dfinance==0.2.0
+            dyfinance==0.2.0
 ```
 
 `--extra-index-url https://pypi.org/simple/` は依存パッケージ (yfinance, duckdb 等) を
@@ -108,7 +108,7 @@ Trusted Publisher を使うため、GitHub リポジトリに以下の Environme
 
 PyPI → Publishing → Add a new publisher:
 - Owner: `<GitHub org or user>`
-- Repository: `dfinance`
+- Repository: `dyfinance`
 - Workflow: `publish.yml`
 - Environment: `pypi`
 
@@ -116,7 +116,7 @@ PyPI → Publishing → Add a new publisher:
 
 TestPyPI → Publishing → Add a new publisher:
 - Owner: `<GitHub org or user>`
-- Repository: `dfinance`
+- Repository: `dyfinance`
 - Workflow: `publish.yml`
 - Environment: `testpypi`
 

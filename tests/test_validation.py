@@ -3,8 +3,8 @@
 import numpy as np
 import pandas as pd
 
-from dfinance._cache import CacheEngine
-from dfinance._ticker import Ticker, ValidationResult
+from dyfinance._cache import CacheEngine
+from dyfinance._ticker import Ticker, ValidationResult
 
 # Use fixed date range that matches fixture data
 _START = "2024-01-02"

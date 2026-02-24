@@ -1,7 +1,7 @@
-"""I/O compatibility tests: dfinance vs yfinance.
+"""I/O compatibility tests: dyfinance vs yfinance.
 
 Layer 2: Fixture-based (offline, CI-friendly) - tests recorded parquet fixtures.
-Layer 3: Live comparison (network required) - calls both yfinance and dfinance.
+Layer 3: Live comparison (network required) - calls both yfinance and dyfinance.
 """
 
 import json
@@ -146,17 +146,17 @@ class TestFixtureDownloadStructure:
 
 @pytest.mark.network
 class TestLiveHistoryCompat:
-    """Compare dfinance.Ticker.history() output against yfinance.Ticker.history()."""
+    """Compare dyfinance.Ticker.history() output against yfinance.Ticker.history()."""
 
     @pytest.mark.parametrize("auto_adjust", [True, False])
     @pytest.mark.parametrize("actions", [True, False])
     def test_history_columns_match(self, auto_adjust, actions):
-        import dfinance
+        import dyfinance
         import yfinance as yf
 
         kwargs = dict(period="5d", interval="1d", auto_adjust=auto_adjust, actions=actions)
         yf_df = yf.Ticker("AAPL").history(**kwargs)
-        df_df = dfinance.Ticker("AAPL").history(**kwargs)
+        df_df = dyfinance.Ticker("AAPL").history(**kwargs)
 
         assert list(yf_df.columns) == list(df_df.columns), (
             f"Column mismatch: yf={list(yf_df.columns)}, df={list(df_df.columns)}"
@@ -165,12 +165,12 @@ class TestLiveHistoryCompat:
     @pytest.mark.parametrize("auto_adjust", [True, False])
     @pytest.mark.parametrize("actions", [True, False])
     def test_history_dtypes_match(self, auto_adjust, actions):
-        import dfinance
+        import dyfinance
         import yfinance as yf
 
         kwargs = dict(period="5d", interval="1d", auto_adjust=auto_adjust, actions=actions)
         yf_df = yf.Ticker("AAPL").history(**kwargs)
-        df_df = dfinance.Ticker("AAPL").history(**kwargs)
+        df_df = dyfinance.Ticker("AAPL").history(**kwargs)
 
         for col in yf_df.columns:
             assert yf_df[col].dtype == df_df[col].dtype, (
@@ -180,46 +180,46 @@ class TestLiveHistoryCompat:
     @pytest.mark.parametrize("auto_adjust", [True, False])
     @pytest.mark.parametrize("actions", [True, False])
     def test_history_index_match(self, auto_adjust, actions):
-        import dfinance
+        import dyfinance
         import yfinance as yf
 
         kwargs = dict(period="5d", interval="1d", auto_adjust=auto_adjust, actions=actions)
         yf_df = yf.Ticker("AAPL").history(**kwargs)
-        df_df = dfinance.Ticker("AAPL").history(**kwargs)
+        df_df = dyfinance.Ticker("AAPL").history(**kwargs)
 
         assert yf_df.index.name == df_df.index.name
         assert yf_df.index.dtype == df_df.index.dtype
 
     @pytest.mark.parametrize("rounding", [True, False])
     def test_history_rounding_match(self, rounding):
-        import dfinance
+        import dyfinance
         import yfinance as yf
 
         kwargs = dict(period="5d", interval="1d", rounding=rounding)
         yf_df = yf.Ticker("AAPL").history(**kwargs)
-        df_df = dfinance.Ticker("AAPL").history(**kwargs)
+        df_df = dyfinance.Ticker("AAPL").history(**kwargs)
 
         assert list(yf_df.columns) == list(df_df.columns)
 
     @pytest.mark.parametrize("period", ["1d", "5d", "1mo"])
     def test_history_period_shape_match(self, period):
-        import dfinance
+        import dyfinance
         import yfinance as yf
 
         yf_df = yf.Ticker("AAPL").history(period=period)
-        df_df = dfinance.Ticker("AAPL").history(period=period)
+        df_df = dyfinance.Ticker("AAPL").history(period=period)
 
         assert yf_df.shape == df_df.shape, (
             f"Shape mismatch for period={period}: yf={yf_df.shape}, df={df_df.shape}"
         )
 
     def test_history_start_end_match(self):
-        import dfinance
+        import dyfinance
         import yfinance as yf
 
         kwargs = dict(start="2024-06-01", end="2024-06-30", interval="1d")
         yf_df = yf.Ticker("AAPL").history(**kwargs)
-        df_df = dfinance.Ticker("AAPL").history(**kwargs)
+        df_df = dyfinance.Ticker("AAPL").history(**kwargs)
 
         assert yf_df.shape == df_df.shape
         assert list(yf_df.columns) == list(df_df.columns)
@@ -227,12 +227,12 @@ class TestLiveHistoryCompat:
     @pytest.mark.parametrize("interval", ["1m", "5m", "1h"])
     def test_intraday_passthrough_match(self, interval):
         """Intraday intervals should produce identical output (passthrough)."""
-        import dfinance
+        import dyfinance
         import yfinance as yf
 
         kwargs = dict(period="1d", interval=interval)
         yf_df = yf.Ticker("AAPL").history(**kwargs)
-        df_df = dfinance.Ticker("AAPL").history(**kwargs)
+        df_df = dyfinance.Ticker("AAPL").history(**kwargs)
 
         assert list(yf_df.columns) == list(df_df.columns)
         assert yf_df.index.dtype == df_df.index.dtype
@@ -240,43 +240,43 @@ class TestLiveHistoryCompat:
 
 @pytest.mark.network
 class TestLiveDownloadCompat:
-    """Compare dfinance.download() output against yfinance.download()."""
+    """Compare dyfinance.download() output against yfinance.download()."""
 
     def test_single_ticker_columns_match(self):
-        import dfinance
+        import dyfinance
         import yfinance as yf
 
         yf_df = yf.download("AAPL", period="5d")
-        df_df = dfinance.download("AAPL", period="5d")
+        df_df = dyfinance.download("AAPL", period="5d")
 
         yf_cols = [str(c) for c in yf_df.columns]
         df_cols = [str(c) for c in df_df.columns]
         assert yf_cols == df_cols
 
     def test_multi_ticker_group_by_column(self):
-        import dfinance
+        import dyfinance
         import yfinance as yf
 
         yf_df = yf.download(["AAPL", "MSFT"], period="5d", group_by="column")
-        df_df = dfinance.download(["AAPL", "MSFT"], period="5d", group_by="column")
+        df_df = dyfinance.download(["AAPL", "MSFT"], period="5d", group_by="column")
 
         assert isinstance(yf_df.columns, pd.MultiIndex) == isinstance(df_df.columns, pd.MultiIndex)
 
     def test_multi_ticker_group_by_ticker(self):
-        import dfinance
+        import dyfinance
         import yfinance as yf
 
         yf_df = yf.download(["AAPL", "MSFT"], period="5d", group_by="ticker")
-        df_df = dfinance.download(["AAPL", "MSFT"], period="5d", group_by="ticker")
+        df_df = dyfinance.download(["AAPL", "MSFT"], period="5d", group_by="ticker")
 
         assert isinstance(yf_df.columns, pd.MultiIndex) == isinstance(df_df.columns, pd.MultiIndex)
 
     def test_flat_single_ticker(self):
-        import dfinance
+        import dyfinance
         import yfinance as yf
 
         yf_df = yf.download("AAPL", period="5d", multi_level_index=False)
-        df_df = dfinance.download("AAPL", period="5d", multi_level_index=False)
+        df_df = dyfinance.download("AAPL", period="5d", multi_level_index=False)
 
         assert not isinstance(yf_df.columns, pd.MultiIndex)
         assert not isinstance(df_df.columns, pd.MultiIndex)
@@ -285,7 +285,7 @@ class TestLiveDownloadCompat:
     @pytest.mark.parametrize("auto_adjust", [True, False])
     @pytest.mark.parametrize("actions", [True, False])
     def test_download_options_match(self, auto_adjust, actions):
-        import dfinance
+        import dyfinance
         import yfinance as yf
 
         kwargs = dict(
@@ -294,7 +294,7 @@ class TestLiveDownloadCompat:
             multi_level_index=False,
         )
         yf_df = yf.download(**kwargs)
-        df_df = dfinance.download(**kwargs)
+        df_df = dyfinance.download(**kwargs)
 
         assert list(yf_df.columns) == list(df_df.columns), (
             f"Column mismatch: yf={list(yf_df.columns)}, df={list(df_df.columns)}"

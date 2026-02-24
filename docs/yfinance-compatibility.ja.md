@@ -2,14 +2,14 @@
 
 ## 設計原則
 
-dfinance は yfinance の **完全な drop-in replacement** である。
+dyfinance は yfinance の **完全な drop-in replacement** である。
 
 ```python
 # この置き換えが常に成立しなければならない
-import dfinance as yf  # import yfinance as yf と同一の挙動
+import dyfinance as yf  # import yfinance as yf と同一の挙動
 ```
 
-すべての公開 API (`Ticker`, `Tickers`, `download`) は、yfinance と **同一の I/O・オプション・デフォルト値** を持つ。dfinance が追加するのは DuckDB によるキャッシュ層のみであり、利用者から見た入出力は一切変わらない。
+すべての公開 API (`Ticker`, `Tickers`, `download`) は、yfinance と **同一の I/O・オプション・デフォルト値** を持つ。dyfinance が追加するのは DuckDB によるキャッシュ層のみであり、利用者から見た入出力は一切変わらない。
 
 ---
 
@@ -71,7 +71,7 @@ import dfinance as yf  # import yfinance as yf と同一の挙動
 
 ### モジュールレベル fallback
 
-dfinance に存在しない属性へのアクセスは `yfinance` から透過的に取得する (`__getattr__` fallback)。yfinance の `__all__` に含まれるすべての名前が dfinance 経由でアクセス可能でなければならない。
+dyfinance に存在しない属性へのアクセスは `yfinance` から透過的に取得する (`__getattr__` fallback)。yfinance の `__all__` に含まれるすべての名前が dyfinance 経由でアクセス可能でなければならない。
 
 ---
 
@@ -85,7 +85,7 @@ dfinance に存在しない属性へのアクセスは `yfinance` から透過�
 |---------|---------|
 | `tests/test_ticker_history.py` | `Ticker.history()` の全オプション (actions, auto_adjust, back_adjust, rounding, keepna, period, start/end, timeout, raise_errors, prepost, repair) が正しい出力構造を生成することを検証 |
 | `tests/test_download.py` | `download()` の全オプション (tickers 形式, group_by, multi_level_index, actions, auto_adjust, ignore_tz) が正しい出力構造を生成することを検証 |
-| `tests/test_compat.py` | Layer 2 (fixture) と Layer 3 (live) で dfinance と yfinance の出力が一致することを検証 |
+| `tests/test_compat.py` | Layer 2 (fixture) と Layer 3 (live) で dyfinance と yfinance の出力が一致することを検証 |
 | `tests/test_proxy.py` | モジュールレベル fallback、Ticker/Tickers のプロパティ委譲、yfinance.__all__ の全名前がアクセス可能であることを検証 |
 
 ### テストの変更ルール
@@ -93,7 +93,7 @@ dfinance に存在しない属性へのアクセスは `yfinance` から透過�
 1. **既存テストの削除・修正は禁止** - 既存のテストケースは yfinance 互換性の仕様書として機能する
 2. **テストの追加は許可** - 新たな互換性要件を検証するテストの追加は推奨
 3. **リファクタリングによる構造変更は許可** - テストの検証内容が変わらないことを条件に、パラメタライズ化などの構造変更は許可（例: 2つの類似テストを `@pytest.mark.parametrize` で統合）
-4. **yfinance の仕様変更に追従する場合のみ修正可** - yfinance 側の仕様が変更された場合は、dfinance のコードとテストを同時に更新する
+4. **yfinance の仕様変更に追従する場合のみ修正可** - yfinance 側の仕様が変更された場合は、dyfinance のコードとテストを同時に更新する
 
 ---
 
@@ -114,6 +114,6 @@ dfinance に存在しない属性へのアクセスは `yfinance` から透過�
 
 | 層 | マーカー | 内容 | CI で実行 |
 |----|---------|------|:---:|
-| Layer 1: Mock | (デフォルト) | yfinance をモックし、dfinance のロジックを単体テスト | Yes |
+| Layer 1: Mock | (デフォルト) | yfinance をモックし、dyfinance のロジックを単体テスト | Yes |
 | Layer 2: Fixture | (デフォルト, skip if missing) | 事前録画した parquet fixture で出力構造を検証 | Yes |
-| Layer 3: Live | `@pytest.mark.network` | yfinance と dfinance の出力をリアルタイム比較 | No (手動) |
+| Layer 3: Live | `@pytest.mark.network` | yfinance と dyfinance の出力をリアルタイム比較 | No (手動) |

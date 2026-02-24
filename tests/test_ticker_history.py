@@ -12,7 +12,7 @@ import pandas as pd
 import pytest
 
 from helpers import FIXED_END, FIXED_START, make_raw_df
-from dfinance._ticker import Ticker
+from dyfinance._ticker import Ticker
 
 
 def _make_intraday_df(n: int = 10) -> pd.DataFrame:

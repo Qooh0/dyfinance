@@ -10,21 +10,21 @@ import numpy as np
 import pandas as pd
 import yfinance
 
-from dfinance._cache import (
+from dyfinance._cache import (
     ADJ_CLOSE_RTOL,
     SPOT_CHECK_ROWS,
     STALE_THRESHOLD,
     CacheEngine,
     logger,
 )
-from dfinance._constants import (
+from dyfinance._constants import (
     ACTION_COLUMNS,
     ADJ_CLOSE,
     CACHEABLE_INTERVALS,
     PRICE_COLUMNS,
     PRICE_COLUMNS_WITH_ADJ,
 )
-from dfinance._utils import normalize_index
+from dyfinance._utils import normalize_index
 
 class ValidationResult(enum.Enum):
     """Outcome of spot-check validation of cached Adj Close data."""
@@ -52,7 +52,7 @@ class Ticker:
         self._cache = CacheEngine.default()
 
     def __repr__(self) -> str:
-        return f"dfinance.Ticker object <{self._yf_ticker.ticker}>"
+        return f"dyfinance.Ticker object <{self._yf_ticker.ticker}>"
 
     def __getattr__(self, name: str) -> Any:
         """Delegate everything except history() to the underlying yfinance Ticker."""

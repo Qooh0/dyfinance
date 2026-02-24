@@ -1,13 +1,13 @@
-# dfinance 仕様書
+# dyfinance 仕様書
 
 ## 概要
 
-dfinance は yfinance の **drop-in replacement** ライブラリである。
+dyfinance は yfinance の **drop-in replacement** ライブラリである。
 DuckDB による OHLCV キャッシュ層を透過的に挟むことで、同一データの再取得を回避し、ネットワーク負荷と応答時間を削減する。
 
 ```python
-# 利用者はこの1行を変えるだけで dfinance を使える
-import dfinance as yf
+# 利用者はこの1行を変えるだけで dyfinance を使える
+import dyfinance as yf
 ```
 
 ## 設計目標
@@ -15,7 +15,7 @@ import dfinance as yf
 1. **yfinance と同一の I/O** - すべての公開 API は yfinance と同じシグネチャ・デフォルト値・出力構造を持つ
 2. **透過的キャッシュ** - 利用者がキャッシュの存在を意識する必要がない
 3. **安全なキャッシュ** - raw データ (auto_adjust=False) で保存し、読み出し時に後処理を適用することで、オプションの組み合わせに依存しない
-4. **yfinance の完全な fallback** - dfinance が実装しない機能はすべて yfinance に透過的に委譲する
+4. **yfinance の完全な fallback** - dyfinance が実装しない機能はすべて yfinance に透過的に委譲する
 
 ## yfinance 互換性
 
@@ -26,7 +26,7 @@ import dfinance as yf
 ## アーキテクチャ
 
 ```
-dfinance (公開 API)
+dyfinance (公開 API)
 ├── Ticker          … yfinance.Ticker のプロキシ。history() のみキャッシュ付きで上書き
 ├── Tickers         … yfinance.Tickers のプロキシ。download() 経由でキャッシュを利用
 ├── download()      … yfinance.download() の drop-in replacement
@@ -85,9 +85,9 @@ history(period, interval, start, end, ...) が呼ばれる
 
 yfinance.Tickers のプロキシクラス。
 
-- 内部に `{symbol: dfinance.Ticker}` の辞書を保持
+- 内部に `{symbol: dyfinance.Ticker}` の辞書を保持
 - `history()` は `download()` に委譲
-- `download()` は `dfinance.download()` を呼び出す
+- `download()` は `dyfinance.download()` を呼び出す
 - `**kwargs` を受け付ける（yfinance.Tickers 互換）
 - ティッカーの順序を保持し、dedup しない（yfinance.Tickers と同一の挙動）
 
@@ -95,7 +95,7 @@ yfinance.Tickers のプロキシクラス。
 
 yfinance.download() の drop-in replacement。
 
-- キャッシュ対象 interval → 各ティッカーを `dfinance.Ticker.history()` 経由で取得（キャッシュが効く）
+- キャッシュ対象 interval → 各ティッカーを `dyfinance.Ticker.history()` 経由で取得（キャッシュが効く）
 - キャッシュ対象外 interval → `yfinance.download()` に直接委譲
 - ティッカーの正規化: `sorted(set(...))` で dedup（yfinance.download と同一の挙動）
 - `ignore_tz`, `group_by`, `multi_level_index` の処理は yfinance と同一
@@ -105,14 +105,14 @@ yfinance.download() の drop-in replacement。
 DuckDB を使った OHLCV キャッシュエンジン。
 
 - シングルトンパターン (`CacheEngine.default()`)
-- デフォルト DB パス: `~/.dfinance/cache.duckdb` (環境変数 `DFINANCE_DB_PATH` で上書き可)
+- デフォルト DB パス: `~/.dyfinance/cache.duckdb` (環境変数 `DYFINANCE_DB_PATH` で上書き可)
 - `get_cached_ohlcv(ticker, interval, start, end)` → `(cached_df, missing_ranges)`
 - `store_ohlcv(ticker, interval, df)` → キャッシュに保存・メタデータ更新
 - `cache_meta` テーブルで各 (ticker, interval) のキャッシュ済み範囲を管理
 
 #### キャッシュ検証（スポットチェック）
 
-完全キャッシュヒット時（missing_ranges が空）、dfinance はキャッシュの鮮度を自動検証する:
+完全キャッシュヒット時（missing_ranges が空）、dyfinance はキャッシュの鮮度を自動検証する:
 
 ```
 完全キャッシュヒット
@@ -131,7 +131,7 @@ DuckDB を使った OHLCV キャッシュエンジン。
           └─ 比率が不均一 → キャッシュ全破棄、要求レンジを yfinance から再取得
 ```
 
-- `STALE_THRESHOLD`: 環境変数 `DFINANCE_STALE_HOURS` で変更可能（デフォルト: `6`）
+- `STALE_THRESHOLD`: 環境変数 `DYFINANCE_STALE_HOURS` で変更可能（デフォルト: `6`）
 - スポットチェックは完全キャッシュヒット時のみ実行。部分ヒットは通常通り yfinance を呼ぶ
 
 #### 手動キャッシュ無効化
@@ -177,7 +177,7 @@ Python >= 3.12
 |----|---------|---------|------|
 | Layer 1: Mock | `test_ticker_history.py`, `test_download.py` | (デフォルト) | yfinance をモックし、ロジックを単体テスト |
 | Layer 2: Fixture | `test_compat.py` (TestFixture*) | (デフォルト, skip if missing) | 録画済み parquet で出力構造を検証 |
-| Layer 3: Live | `test_compat.py` (TestLive*) | `@pytest.mark.network` | yfinance と dfinance の出力をリアルタイム比較 |
+| Layer 3: Live | `test_compat.py` (TestLive*) | `@pytest.mark.network` | yfinance と dyfinance の出力をリアルタイム比較 |
 | Proxy | `test_proxy.py` | (デフォルト) | モジュール fallback と属性委譲の検証 |
 | Cache | `test_cache.py` | (デフォルト) | CacheEngine の単体テスト |
 | Schema | `test_schema.py` | (デフォルト) | DuckDB スキーマの検証 |

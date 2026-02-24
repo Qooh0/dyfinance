@@ -1,4 +1,4 @@
-"""Tests for dfinance.download() wrapper.
+"""Tests for dyfinance.download() wrapper.
 
 Uses mocking to avoid network calls. Verifies:
 - Cacheable intervals use per-ticker cache
@@ -21,11 +21,11 @@ from helpers import FIXED_END, FIXED_START, make_raw_df
 class TestDownloadRouting:
     def test_cacheable_interval_uses_ticker_cache(self, mock_yf_ticker):
         """Daily interval should use per-ticker Ticker.history() cache path."""
-        import dfinance
+        import dyfinance
 
         mock_yf_ticker.history.return_value = make_raw_df()
 
-        df = dfinance.download(
+        df = dyfinance.download(
             "AAPL", start=FIXED_START, end=FIXED_END,
             interval="1d", multi_level_index=False,
         )
@@ -35,12 +35,12 @@ class TestDownloadRouting:
 
     def test_intraday_falls_through(self):
         """Intraday intervals should fall through to yfinance.download()."""
-        import dfinance
+        import dyfinance
 
         with patch("yfinance.download") as mock_dl:
             mock_dl.return_value = pd.DataFrame({"Close": [100.0]})
 
-            dfinance.download("AAPL", period="1d", interval="5m")
+            dyfinance.download("AAPL", period="1d", interval="5m")
 
             mock_dl.assert_called_once()
 
@@ -52,11 +52,11 @@ class TestDownloadRouting:
 class TestTickersFormat:
     def test_single_string(self, mock_yf_ticker):
         """Single ticker as string."""
-        import dfinance
+        import dyfinance
 
         mock_yf_ticker.history.return_value = make_raw_df()
 
-        df = dfinance.download(
+        df = dyfinance.download(
             "AAPL", start=FIXED_START, end=FIXED_END,
             interval="1d", multi_level_index=False,
         )
@@ -66,11 +66,11 @@ class TestTickersFormat:
 
     def test_space_separated_string(self, mock_yf_ticker):
         """Multiple tickers as space-separated string."""
-        import dfinance
+        import dyfinance
 
         mock_yf_ticker.history.return_value = make_raw_df()
 
-        df = dfinance.download(
+        df = dyfinance.download(
             "AAPL MSFT", start=FIXED_START, end=FIXED_END, interval="1d",
         )
 
@@ -79,11 +79,11 @@ class TestTickersFormat:
 
     def test_list_format(self, mock_yf_ticker):
         """Multiple tickers as list."""
-        import dfinance
+        import dyfinance
 
         mock_yf_ticker.history.return_value = make_raw_df()
 
-        df = dfinance.download(
+        df = dyfinance.download(
             ["AAPL", "MSFT"], start=FIXED_START, end=FIXED_END, interval="1d",
         )
 
@@ -98,11 +98,11 @@ class TestTickersFormat:
 class TestGroupByOption:
     def test_group_by_column(self, mock_yf_ticker):
         """group_by='column' should produce MultiIndex columns."""
-        import dfinance
+        import dyfinance
 
         mock_yf_ticker.history.return_value = make_raw_df()
 
-        df = dfinance.download(
+        df = dyfinance.download(
             ["AAPL", "MSFT"], start=FIXED_START, end=FIXED_END,
             interval="1d", group_by="column", multi_level_index=True,
         )
@@ -111,11 +111,11 @@ class TestGroupByOption:
 
     def test_group_by_ticker(self, mock_yf_ticker):
         """group_by='ticker' should produce MultiIndex columns."""
-        import dfinance
+        import dyfinance
 
         mock_yf_ticker.history.return_value = make_raw_df()
 
-        df = dfinance.download(
+        df = dyfinance.download(
             ["AAPL", "MSFT"], start=FIXED_START, end=FIXED_END,
             interval="1d", group_by="ticker", multi_level_index=True,
         )
@@ -130,11 +130,11 @@ class TestGroupByOption:
 class TestMultiLevelIndexOption:
     def test_multi_level_false_single_ticker(self, mock_yf_ticker):
         """multi_level_index=False with single ticker should produce flat columns."""
-        import dfinance
+        import dyfinance
 
         mock_yf_ticker.history.return_value = make_raw_df()
 
-        df = dfinance.download(
+        df = dyfinance.download(
             "AAPL", start=FIXED_START, end=FIXED_END,
             interval="1d", multi_level_index=False,
         )
@@ -144,11 +144,11 @@ class TestMultiLevelIndexOption:
 
     def test_multi_level_true_single_ticker(self, mock_yf_ticker):
         """multi_level_index=True with single ticker should produce MultiIndex."""
-        import dfinance
+        import dyfinance
 
         mock_yf_ticker.history.return_value = make_raw_df()
 
-        df = dfinance.download(
+        df = dyfinance.download(
             "AAPL", start=FIXED_START, end=FIXED_END,
             interval="1d", multi_level_index=True,
         )
@@ -164,11 +164,11 @@ class TestDownloadActionsOption:
     @pytest.mark.parametrize("actions", [True, False])
     def test_actions_forwarded(self, mock_yf_ticker, actions):
         """actions parameter should be forwarded to Ticker.history()."""
-        import dfinance
+        import dyfinance
 
         mock_yf_ticker.history.return_value = make_raw_df()
 
-        df = dfinance.download(
+        df = dyfinance.download(
             "AAPL", start=FIXED_START, end=FIXED_END,
             interval="1d", actions=actions, multi_level_index=False,
         )
@@ -187,11 +187,11 @@ class TestDownloadAutoAdjustOption:
     @pytest.mark.parametrize("auto_adjust", [True, False])
     def test_auto_adjust_forwarded(self, mock_yf_ticker, auto_adjust):
         """auto_adjust parameter should be forwarded to Ticker.history()."""
-        import dfinance
+        import dyfinance
 
         mock_yf_ticker.history.return_value = make_raw_df()
 
-        df = dfinance.download(
+        df = dyfinance.download(
             "AAPL", start=FIXED_START, end=FIXED_END,
             interval="1d", auto_adjust=auto_adjust, multi_level_index=False,
         )
@@ -209,11 +209,11 @@ class TestDownloadAutoAdjustOption:
 class TestIgnoreTzOption:
     def test_ignore_tz_true_strips_tz(self, mock_yf_ticker):
         """ignore_tz=True should strip timezone from index."""
-        import dfinance
+        import dyfinance
 
         mock_yf_ticker.history.return_value = make_raw_df()
 
-        df = dfinance.download(
+        df = dyfinance.download(
             "AAPL", start=FIXED_START, end=FIXED_END,
             interval="1d", ignore_tz=True, multi_level_index=False,
         )
@@ -222,11 +222,11 @@ class TestIgnoreTzOption:
 
     def test_ignore_tz_false_keeps_tz(self, mock_yf_ticker):
         """ignore_tz=False should keep timezone on index."""
-        import dfinance
+        import dyfinance
 
         mock_yf_ticker.history.return_value = make_raw_df()
 
-        df = dfinance.download(
+        df = dyfinance.download(
             "AAPL", start=FIXED_START, end=FIXED_END,
             interval="1d", ignore_tz=False, multi_level_index=False,
         )
@@ -243,11 +243,11 @@ class TestDownloadCombinedOptions:
     @pytest.mark.parametrize("actions", [True, False])
     def test_download_option_combinations(self, mock_yf_ticker, auto_adjust, actions):
         """Various option combinations should produce valid DataFrames."""
-        import dfinance
+        import dyfinance
 
         mock_yf_ticker.history.return_value = make_raw_df()
 
-        df = dfinance.download(
+        df = dyfinance.download(
             "AAPL", start=FIXED_START, end=FIXED_END,
             interval="1d", auto_adjust=auto_adjust, actions=actions,
             multi_level_index=False,
