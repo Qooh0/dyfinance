@@ -58,15 +58,23 @@ def download(
     else:
         ticker_list = [str(tickers)]
 
-    ticker_list = sorted(set(t.upper() for t in ticker_list))
+    # Deduplicate while preserving input order (matches yfinance behavior)
+    seen: set[str] = set()
+    deduped: list[str] = []
+    for t in ticker_list:
+        t_upper = t.upper()
+        if t_upper not in seen:
+            seen.add(t_upper)
+            deduped.append(t_upper)
+    ticker_list = deduped
 
     # Fetch each ticker through cache
     from dfinance._ticker import Ticker
 
     dfs: dict[str, pd.DataFrame] = {}
     for symbol in ticker_list:
-        t = Ticker(symbol, session=session)
-        df = t.history(
+        tkr = Ticker(symbol, session=session)
+        df = tkr.history(
             period=period, interval=interval, start=start, end=end,
             prepost=prepost, actions=actions, auto_adjust=auto_adjust,
             back_adjust=back_adjust, repair=repair, keepna=keepna,
@@ -78,14 +86,23 @@ def download(
         ignore_tz = interval[-1] not in ("m", "h")
 
     if ignore_tz:
-        for tkr in dfs:
-            if dfs[tkr] is not None and not dfs[tkr].empty:
-                idx = dfs[tkr].index
+        for sym in dfs:
+            if dfs[sym] is not None and not dfs[sym].empty:
+                idx = dfs[sym].index
                 if isinstance(idx, pd.DatetimeIndex) and idx.tz is not None:
-                    dfs[tkr].index = idx.tz_localize(None)
+                    dfs[sym].index = idx.tz_localize(None)
+    else:
+        # yfinance.download() returns UTC when ignore_tz=False;
+        # Ticker.history() returns exchange TZ, so convert to UTC.
+        for sym in dfs:
+            if dfs[sym] is not None and not dfs[sym].empty:
+                idx = dfs[sym].index
+                if isinstance(idx, pd.DatetimeIndex) and idx.tz is not None:
+                    dfs[sym].index = idx.tz_convert("UTC")
 
     if len(ticker_list) == 1 and not multi_level_index:
         result = dfs[ticker_list[0]]
+        result = result.reindex(columns=sorted(result.columns))
         result.index.name = "Date"
         return result
 

@@ -96,9 +96,11 @@ class CacheEngine:
             query_start = cached_from
         if end > cached_to:
             missing.append((cached_to, end))
-            query_end = cached_to
+            # cached_to is the last actual data date (inclusive);
+            # add 1 day so the ts < ? query still includes it.
+            query_end = cached_to + pd.Timedelta(days=1)
 
-        if query_start >= query_end:
+        if query_start > query_end:
             return pd.DataFrame(), missing
 
         df = self._con.execute(
@@ -106,7 +108,7 @@ class CacheEngine:
             SELECT ts, open, high, low, close, adj_close, volume,
                    dividends, stock_splits, capital_gains
             FROM ohlcv
-            WHERE ticker = ? AND interval = ? AND ts >= ? AND ts <= ?
+            WHERE ticker = ? AND interval = ? AND ts >= ? AND ts < ?
             ORDER BY ts
             """,
             [ticker, interval, query_start.to_pydatetime(), query_end.to_pydatetime()],

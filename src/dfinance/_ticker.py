@@ -105,21 +105,45 @@ class Ticker:
             timeout, raise_errors,
         )
 
+        # Pass original period so yfinance can use server-side resolution
+        # (e.g. "5d" = last 5 trading days, not 5 calendar days)
+        use_period = period if start is None and end is None else None
+
         if missing_ranges:
             cached_df = self._fetch_and_store_missing(
                 ticker_symbol, interval, missing_ranges,
                 resolved_start, resolved_end,
+                period=use_period,
                 repair=repair, timeout=timeout, raise_errors=raise_errors,
             )
 
-        return self._apply_post_processing(
+        # ETFs/mutual funds always include Capital Gains in yfinance output
+        try:
+            qt = self._yf_ticker.fast_info.get("quoteType", "")
+            keep_capital_gains = qt in ("ETF", "MUTUALFUND")
+        except Exception:
+            keep_capital_gains = False
+
+        result = self._apply_post_processing(
             cached_df,
             actions=actions,
             auto_adjust=auto_adjust,
             back_adjust=back_adjust,
             keepna=keepna,
             rounding=rounding,
+            keep_capital_gains=keep_capital_gains,
         )
+
+        # Convert UTC index to exchange timezone to match yfinance output
+        if not result.empty:
+            result = self._localize_index(result)
+        elif result.columns.empty:
+            # yfinance returns standard columns even for empty results
+            result = pd.DataFrame(
+                columns=["Open", "High", "Low", "Close", ADJ_CLOSE, "Volume"],
+            )
+
+        return result
 
     def _load_cached(
         self,
@@ -155,31 +179,53 @@ class Ticker:
         start: pd.Timestamp,
         end: pd.Timestamp,
         *,
+        period: str | None = None,
         repair: bool,
         timeout: float,
         raise_errors: bool,
     ) -> pd.DataFrame:
         """Fetch missing date ranges from yfinance, store in cache, return merged data."""
+        query_start = start
         for fetch_start, fetch_end in missing_ranges:
-            fresh_df = self._yf_ticker.history(
-                start=fetch_start.strftime("%Y-%m-%d"),
-                end=fetch_end.strftime("%Y-%m-%d"),
-                interval=interval,
-                prepost=False,
-                actions=True,
-                auto_adjust=False,
-                back_adjust=False,
-                repair=repair,
-                keepna=False,
-                rounding=False,
-                timeout=timeout,
-                raise_errors=raise_errors,
-            )
+            if period is not None:
+                # Use server-side period resolution for accurate trading-day counts
+                fresh_df = self._yf_ticker.history(
+                    period=period,
+                    interval=interval,
+                    prepost=False,
+                    actions=True,
+                    auto_adjust=False,
+                    back_adjust=False,
+                    repair=repair,
+                    keepna=False,
+                    rounding=False,
+                    timeout=timeout,
+                    raise_errors=raise_errors,
+                )
+                period = None  # only use period for the first range
+            else:
+                fresh_df = self._yf_ticker.history(
+                    start=fetch_start.strftime("%Y-%m-%d"),
+                    end=fetch_end.strftime("%Y-%m-%d"),
+                    interval=interval,
+                    prepost=False,
+                    actions=True,
+                    auto_adjust=False,
+                    back_adjust=False,
+                    repair=repair,
+                    keepna=False,
+                    rounding=False,
+                    timeout=timeout,
+                    raise_errors=raise_errors,
+                )
             if not fresh_df.empty:
                 self._cache.store_ohlcv(ticker_symbol, interval, fresh_df)
+                # Extend query start to cover all fetched data
+                normalized = normalize_index(pd.DatetimeIndex(fresh_df.index), interval)
+                query_start = min(query_start, normalized.min())
 
         cached_df, _ = self._cache.get_cached_ohlcv(
-            ticker_symbol, interval, start, end,
+            ticker_symbol, interval, query_start, end,
         )
         return cached_df
 
@@ -270,6 +316,21 @@ class Ticker:
     def _is_cacheable(interval: str) -> bool:
         return interval.lower() in CACHEABLE_INTERVALS
 
+    def _localize_index(self, df: pd.DataFrame) -> pd.DataFrame:
+        """Convert UTC index to the exchange timezone (yfinance compat).
+
+        Also casts to second resolution to match yfinance output.
+        """
+        try:
+            tz = self._yf_ticker.fast_info.get("timezone", "UTC")
+            if not isinstance(tz, str):
+                return df
+            idx = pd.DatetimeIndex(df.index).as_unit("s")
+            df.index = idx.tz_localize(None).tz_localize(tz)
+        except Exception:
+            pass
+        return df
+
     @staticmethod
     def _resolve_date_range(
         period: str | None,
@@ -309,6 +370,7 @@ class Ticker:
         back_adjust: bool,
         keepna: bool,
         rounding: bool,
+        keep_capital_gains: bool = False,
     ) -> pd.DataFrame:
         """Apply adjustments and filtering on cached raw data."""
         if df.empty:
@@ -329,6 +391,15 @@ class Ticker:
 
         if not keepna:
             result = Ticker._drop_empty_rows(result)
+
+        # yfinance includes Capital Gains only for ETF/MUTUALFUND tickers.
+        # Drop the column for other quote types (where it's always zero in cache).
+        if (
+            not keep_capital_gains
+            and "Capital Gains" in result.columns
+            and (result["Capital Gains"] == 0).all()
+        ):
+            result = result.drop(columns=["Capital Gains"])
 
         return result
 

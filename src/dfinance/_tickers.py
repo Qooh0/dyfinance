@@ -72,4 +72,5 @@ class Tickers:
             auto_adjust=auto_adjust, repair=repair, period=period,
             interval=interval, prepost=prepost, group_by=group_by,
             threads=threads, progress=progress, timeout=timeout,
+            **kwargs,
         )
