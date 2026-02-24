@@ -79,6 +79,10 @@ aapl.options
 |------------------------------------|-----------------------------------------------|
 | `1d`, `5d`, `1wk`, `1mo`, `3mo`   | `1m`, `2m`, `5m`, `15m`, `30m`, `60m`, `90m`, `1h` |
 
+## Known Limitations
+
+- **ISIN codes are not supported** in the cached path. yfinance's `download()` auto-converts ISIN codes (e.g. `US0378331005`) to ticker symbols, but dfinance skips this conversion for cacheable intervals. Use ticker symbols directly (e.g. `AAPL` instead of `US0378331005`).
+
 ## Configuration
 
 | Environment Variable       | Default                        | Description                   |
