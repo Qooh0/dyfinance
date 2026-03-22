@@ -68,11 +68,36 @@ def download(
             deduped.append(t_upper)
     ticker_list = deduped
 
-    # Fetch each ticker through cache
+    from dyfinance._cache import CacheEngine
     from dyfinance._ticker import Ticker
 
+    # Batch path: read all fully-cached tickers in one DuckDB query,
+    # avoiding per-ticker yfinance.Ticker creation overhead.
+    cache = CacheEngine.default()
+    resolved_start, resolved_end = Ticker._resolve_date_range(period, start, end)
+
+    cached_dfs, uncovered = cache.get_cached_ohlcv_batch(
+        ticker_list, interval, resolved_start, resolved_end,
+    )
+
     dfs: dict[str, pd.DataFrame] = {}
-    for symbol in ticker_list:
+
+    # Apply post-processing to batch-cached data
+    for sym, raw_df in cached_dfs.items():
+        if not raw_df.empty:
+            dfs[sym] = Ticker._apply_post_processing(
+                raw_df,
+                actions=actions,
+                auto_adjust=auto_adjust,
+                back_adjust=back_adjust,
+                keepna=keepna,
+                rounding=rounding,
+            )
+        else:
+            dfs[sym] = raw_df
+
+    # Per-ticker fallback for uncovered tickers (cache miss or partial)
+    for symbol in uncovered:
         tkr = Ticker(symbol, session=session)
         df = tkr.history(
             period=period, interval=interval, start=start, end=end,
