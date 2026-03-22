@@ -17,11 +17,10 @@ df = ticker.history(period="1mo")  # cached transparently
 
 ## Why DuckDB?
 
-Most caching solutions for market data use SQLite, CSV, or Parquet files.
-dyfinance uses [DuckDB](https://duckdb.org/) because it is fundamentally better suited for financial time-series data:
+dyfinance uses [DuckDB](https://duckdb.org/) as its cache backend:
 
-- **Columnar storage** -- analytical queries (filtering by date range, aggregating OHLCV columns) run orders of magnitude faster than row-oriented SQLite
 - **Single file, zero config** -- like SQLite, DuckDB is an embedded database with no server process; your entire cache lives in one `~/.dyfinance/cache.duckdb` file
+- **Columnar storage** -- well-suited for analytical queries across many tickers and long date ranges
 - **Native pandas integration** -- DuckDB reads and writes DataFrames without serialization overhead
 - **Your cache is a database** -- you can query the cache directly with SQL for custom analysis beyond what yfinance offers:
 
@@ -41,7 +40,7 @@ conn.sql("""
 
 ## Features
 
-- **100% yfinance-compatible** -- same API signatures, defaults, and output structures
+- **yfinance-compatible** -- same API signatures, defaults, and output structures
 - **Transparent DuckDB caching** -- daily+ OHLCV data is cached locally; redundant fetches are eliminated
 - **Full fallback** -- any attribute or method not overridden by dyfinance is delegated to yfinance
 - **Spot-check validation** -- stale cache is automatically verified against fresh data and corrected if needed
@@ -98,6 +97,44 @@ import dyfinance as yf
 # Clear cache for a specific ticker
 yf.Ticker("AAPL").clear_cache()        # all intervals
 yf.Ticker("AAPL").clear_cache("1d")    # daily only
+```
+
+## Benchmark
+
+Cache-read performance compared against yfinance's built-in SQLite cache.
+Both libraries serve data from their respective local caches — no network I/O is involved.
+
+### Ticker.history() — single ticker (20 iterations, median)
+
+| Ticker | Period | yfinance (SQLite) | dyfinance (DuckDB) | Ratio |
+|--------|--------|------------------:|-------------------:|------:|
+| AAPL   | 1mo    |          11.5 ms  |          21.6 ms   | 1.9x  |
+| AAPL   | 6mo    |          13.2 ms  |          24.2 ms   | 1.8x  |
+| AAPL   | 1y     |          15.1 ms  |          26.1 ms   | 1.7x  |
+| MSFT   | 1mo    |          12.3 ms  |          22.2 ms   | 1.8x  |
+| MSFT   | 1y     |          15.4 ms  |          29.3 ms   | 1.9x  |
+| GOOGL  | 1mo    |          14.3 ms  |          21.6 ms   | 1.5x  |
+| GOOGL  | 1y     |          16.0 ms  |          27.3 ms   | 1.7x  |
+
+**For single-ticker reads, yfinance is ~1.7-1.9x faster.** SQLite (row-oriented) outperforms DuckDB (columnar) for small, per-ticker queries. This is expected — DuckDB's columnar engine is designed for analytical workloads, not single-row lookups.
+
+### download() — multi-ticker batch (10 iterations, median)
+
+| Tickers | yfinance (SQLite) | dyfinance (DuckDB) | Winner |
+|--------:|------------------:|-------------------:|-------:|
+|       5 |         168.4 ms  |          10.2 ms   | **dyfinance 16x faster** |
+|      10 |         214.8 ms  |          16.4 ms   | **dyfinance 13x faster** |
+|      20 |         256.8 ms  |          28.5 ms   | **dyfinance 9x faster**  |
+|      30 |         320.4 ms  |          41.0 ms   | **dyfinance 8x faster**  |
+|      50 |         506.7 ms  |          68.4 ms   | **dyfinance 7x faster**  |
+
+**For multi-ticker downloads, dyfinance is 7-16x faster.** DuckDB reads all tickers in a single batch query, avoiding the per-ticker overhead of creating yfinance Ticker objects.
+
+Reproduce with:
+
+```bash
+python benchmarks/bench_cache.py           # single-ticker
+python benchmarks/bench_multi_symbol.py    # multi-ticker
 ```
 
 ## Development

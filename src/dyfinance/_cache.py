@@ -250,5 +250,78 @@ class CacheEngine:
         df.index = ensure_utc_index(pd.DatetimeIndex(df["ts"]))
         return df["adj_close"].sort_index()
 
+    def get_cached_ohlcv_batch(
+        self,
+        tickers: list[str],
+        interval: str,
+        start: pd.Timestamp,
+        end: pd.Timestamp,
+    ) -> tuple[dict[str, pd.DataFrame], list[str]]:
+        """Batch-read cached data for multiple tickers in a single query.
+
+        Returns:
+            (cached_dfs, uncovered_tickers) where cached_dfs maps
+            ticker -> DataFrame for fully-cached tickers, and
+            uncovered_tickers need per-ticker fetch.
+        """
+        if not tickers:
+            return {}, []
+
+        # Batch-check cache_meta
+        placeholders = ", ".join(["?"] * len(tickers))
+        meta_rows = self._con.execute(
+            f"SELECT ticker, cached_from, cached_to FROM cache_meta "
+            f"WHERE ticker IN ({placeholders}) AND interval = ?",
+            [*tickers, interval],
+        ).fetchall()
+
+        meta_map = {
+            row[0]: (
+                pd.Timestamp(row[1]).tz_convert("UTC"),
+                pd.Timestamp(row[2]).tz_convert("UTC"),
+            )
+            for row in meta_rows
+        }
+
+        covered: list[str] = []
+        uncovered: list[str] = []
+        # Allow up to 5 calendar days gap at the end to account for
+        # weekends and holidays (market closed → no new data to fetch).
+        end_tolerance = pd.Timedelta(days=5)
+        for t in tickers:
+            if t not in meta_map:
+                uncovered.append(t)
+                continue
+            cf, ct = meta_map[t]
+            if start >= cf and end <= ct + end_tolerance:
+                covered.append(t)
+            else:
+                uncovered.append(t)
+
+        if not covered:
+            return {}, uncovered
+
+        # Single query for all covered tickers
+        placeholders = ", ".join(["?"] * len(covered))
+        df = self._con.execute(
+            f"SELECT ticker, ts, open, high, low, close, adj_close, volume, "
+            f"dividends, stock_splits, capital_gains "
+            f"FROM ohlcv "
+            f"WHERE ticker IN ({placeholders}) AND interval = ? "
+            f"AND ts >= ? AND ts < ? "
+            f"ORDER BY ticker, ts",
+            [*covered, interval, start.to_pydatetime(), end.to_pydatetime()],
+        ).fetchdf()
+
+        result: dict[str, pd.DataFrame] = {}
+        for t in covered:
+            t_df = df[df["ticker"] == t].drop(columns=["ticker"]).copy()
+            if not t_df.empty:
+                result[t] = self._df_from_duckdb(t_df.reset_index(drop=True))
+            else:
+                result[t] = pd.DataFrame()
+
+        return result, uncovered
+
     def close(self) -> None:
         self._con.close()
