@@ -108,27 +108,27 @@ Both libraries serve data from their respective local caches — no network I/O 
 
 | Ticker | Period | yfinance (SQLite) | dyfinance (DuckDB) | Ratio |
 |--------|--------|------------------:|-------------------:|------:|
-| AAPL   | 1mo    |          11.5 ms  |          21.6 ms   | 1.9x  |
-| AAPL   | 6mo    |          13.2 ms  |          24.2 ms   | 1.8x  |
-| AAPL   | 1y     |          15.1 ms  |          26.1 ms   | 1.7x  |
-| MSFT   | 1mo    |          12.3 ms  |          22.2 ms   | 1.8x  |
-| MSFT   | 1y     |          15.4 ms  |          29.3 ms   | 1.9x  |
-| GOOGL  | 1mo    |          14.3 ms  |          21.6 ms   | 1.5x  |
-| GOOGL  | 1y     |          16.0 ms  |          27.3 ms   | 1.7x  |
+| AAPL   | 1mo    |          12.0 ms  |          20.8 ms   | 1.7x  |
+| AAPL   | 6mo    |          13.6 ms  |          24.1 ms   | 1.8x  |
+| AAPL   | 1y     |          15.3 ms  |          25.9 ms   | 1.7x  |
+| MSFT   | 1mo    |          12.2 ms  |          21.8 ms   | 1.8x  |
+| MSFT   | 1y     |          15.4 ms  |          25.8 ms   | 1.7x  |
+| GOOGL  | 1mo    |          12.5 ms  |          21.9 ms   | 1.8x  |
+| GOOGL  | 1y     |          14.7 ms  |          26.0 ms   | 1.8x  |
 
-**For single-ticker reads, yfinance is ~1.7-1.9x faster.** SQLite (row-oriented) outperforms DuckDB (columnar) for small, per-ticker queries. This is expected — DuckDB's columnar engine is designed for analytical workloads, not single-row lookups.
+**For single-ticker reads, yfinance is ~1.7-1.8x faster.** SQLite (row-oriented) outperforms DuckDB (columnar) for small, per-ticker queries. This is expected — DuckDB's columnar engine is designed for analytical workloads, not single-row lookups.
 
 ### download() — multi-ticker batch (10 iterations, median)
 
 | Tickers | yfinance (SQLite) | dyfinance (DuckDB) | Winner |
 |--------:|------------------:|-------------------:|-------:|
-|       5 |         168.4 ms  |          10.2 ms   | **dyfinance 16x faster** |
-|      10 |         214.8 ms  |          16.4 ms   | **dyfinance 13x faster** |
-|      20 |         256.8 ms  |          28.5 ms   | **dyfinance 9x faster**  |
-|      30 |         320.4 ms  |          41.0 ms   | **dyfinance 8x faster**  |
-|      50 |         506.7 ms  |          68.4 ms   | **dyfinance 7x faster**  |
+|       5 |         161.2 ms  |          10.8 ms   | **dyfinance 15x faster** |
+|      10 |         192.3 ms  |          16.8 ms   | **dyfinance 11x faster** |
+|      20 |         252.3 ms  |          32.0 ms   | **dyfinance 8x faster**  |
+|      30 |         309.9 ms  |          44.6 ms   | **dyfinance 7x faster**  |
+|      50 |         485.1 ms  |          74.7 ms   | **dyfinance 6x faster**  |
 
-**For multi-ticker downloads, dyfinance is 7-16x faster.** DuckDB reads all tickers in a single batch query, avoiding the per-ticker overhead of creating yfinance Ticker objects.
+**For multi-ticker downloads, dyfinance is 6-15x faster.** DuckDB reads all tickers in a single batch query, avoiding the per-ticker overhead of creating yfinance Ticker objects.
 
 Reproduce with:
 
